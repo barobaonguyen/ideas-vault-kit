@@ -88,6 +88,9 @@ ivault export --format csv --output -       # stream CSV to stdout for a spreads
 ivault export --format obsidian --out vault/  # one note per idea + a ranked MOC, for Obsidian
 ivault report --html board.html             # self-contained HTML scorecard for a launch post
 ivault notion-sync                          # opt-in: push every idea into a Notion database
+ivault stats                                # vault-wide summary: score distribution + verdict mix
+ivault validate                             # lint the vault structure (exits 1 on any issue)
+ivault similar                              # near-duplicate ideas by title, before you score again
 ```
 
 ### Obsidian Export

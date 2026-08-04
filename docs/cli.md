@@ -119,6 +119,44 @@ ivault notion-sync --vault my-ideas
 
 Opt-in, bring-your-own-key. Upserts each idea into a Notion database as a row (score, verdict, market status, GO/KILL flag), keyed by the idea folder name so re-running updates rows in place. The key is read from `NOTION_API_KEY` and the database id from `NOTION_DB`. With either unset, it prints `set NOTION_API_KEY + NOTION_DB to enable` and exits cleanly; without the `requests` extra it prints an install hint. The target database needs a title property `Name` plus `Idea Key`, `Number`, `Verdict`, `Flag`, `Market Status`, `Date`, and `Score`.
 
+## `ivault stats`
+
+```bash
+ivault stats --vault my-ideas
+ivault stats --out stats.md
+```
+
+Summarises the whole vault instead of a single idea: how many ideas exist, how many are scored, the average and median adjusted `/40`, the verdict mix, an ASCII histogram over four score bands (`0-14`, `15-22`, `23-29`, `30-40`) and the market-status spread. With `--out` it writes the Markdown to a file and prints the path.
+
+## `ivault validate`
+
+```bash
+ivault validate --vault my-ideas
+ivault validate --out validation.md
+```
+
+Lints the vault structure and **exits `1` when any issue is found**, so it drops straight into a pre-commit hook or a CI step. Codes:
+
+| Code | Issue |
+|---|---|
+| `IV001` | idea folder has no `README.md` |
+| `IV002` | `README.md` has no YAML frontmatter block |
+| `IV003` | a pillar file (`01-feasibility.md` … `05-verdict.md`) is missing |
+| `IV004` | `market_status` is not one of the five known values |
+| `IV005` | `score` sits outside `0-40` |
+| `IV006` | the verdict is impossible for that score — below 15 is always `NO-GO`, `15-29` is always `PIVOT`, and `30+` is `GO` or (with a pillar at 2 or lower) `PIVOT` |
+| `IV007` | two folders share the same three-digit idea number |
+
+## `ivault similar`
+
+```bash
+ivault similar --vault my-ideas
+ivault similar --threshold 0.6
+ivault similar --out similar.md
+```
+
+Answers "have I already evaluated this?" before you score idea number 40. Compares every pair of idea titles by Jaccard overlap of their tokens (lowercased, split on non-alphanumerics, common stopwords dropped) and lists the pairs at or above `--threshold` (default `0.4`), highest first, with the words they share. Standard library only: no key, no network, no new dependency.
+
 ## Frontmatter Schema
 
 ```yaml

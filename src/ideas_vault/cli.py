@@ -407,3 +407,71 @@ def notion_sync_command(vault: Path | None) -> None:
     created = sum(1 for r in results if r.action == "created")
     updated = len(results) - created
     click.echo(f"Synced {len(results)} ideas to Notion ({created} created, {updated} updated).")
+
+
+@cli.command("stats")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), default=None,
+              help="Write the stats Markdown here instead of stdout.")
+@click.option("--vault", type=click.Path(file_okay=False, path_type=Path), default=None)
+def stats_command(out: Path | None, vault: Path | None) -> None:
+    """Summarise the whole vault: score distribution, verdict mix and market spread."""
+    from ideas_vault.stats import compute, render_stats
+
+    try:
+        metas = index_mod.collect(resolve_vault(vault))
+    except FileNotFoundError as exc:
+        raise click.ClickException(str(exc)) from exc
+    text = render_stats(compute(metas))
+    if out is not None:
+        out.write_text(text, encoding="utf-8", newline="\n")
+        click.echo(str(out))
+    else:
+        click.echo(text, nl=False)
+
+
+@cli.command("validate")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), default=None,
+              help="Write the validation Markdown here instead of stdout.")
+@click.option("--vault", type=click.Path(file_okay=False, path_type=Path), default=None)
+def validate_command(out: Path | None, vault: Path | None) -> None:
+    """Lint the vault structure; exits 1 when any issue is found."""
+    from ideas_vault.validate import check_vault, render_issues
+
+    try:
+        resolved = resolve_vault(vault)
+    except FileNotFoundError as exc:
+        raise click.ClickException(str(exc)) from exc
+    issues = check_vault(resolved)
+    text = render_issues(issues)
+    if out is not None:
+        out.write_text(text, encoding="utf-8", newline="\n")
+        click.echo(str(out))
+    else:
+        click.echo(text, nl=False)
+    if issues:
+        raise SystemExit(1)
+
+
+@cli.command("similar")
+@click.option("--threshold", type=float, default=None, show_default="0.4",
+              help="Minimum title similarity, 0.0 to 1.0.")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), default=None,
+              help="Write the similarity Markdown here instead of stdout.")
+@click.option("--vault", type=click.Path(file_okay=False, path_type=Path), default=None)
+def similar_command(threshold: float | None, out: Path | None, vault: Path | None) -> None:
+    """Find near-duplicate ideas by title (offline Jaccard overlap, no key needed)."""
+    from ideas_vault.similar import DEFAULT_THRESHOLD, find_pairs, render_similar
+
+    cutoff = DEFAULT_THRESHOLD if threshold is None else threshold
+    if not 0.0 <= cutoff <= 1.0:
+        raise click.ClickException("--threshold must be between 0.0 and 1.0")
+    try:
+        metas = index_mod.collect(resolve_vault(vault))
+    except FileNotFoundError as exc:
+        raise click.ClickException(str(exc)) from exc
+    text = render_similar(find_pairs(metas, cutoff), cutoff)
+    if out is not None:
+        out.write_text(text, encoding="utf-8", newline="\n")
+        click.echo(str(out))
+    else:
+        click.echo(text, nl=False)
